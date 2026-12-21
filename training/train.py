@@ -5,8 +5,6 @@ import numpy as np
 import matplotlib.pyplot as plt
 from tqdm import tqdm
 from typing import Tuple, List, Optional
-import random
-import torch
 import csv
 import json
 from datetime import datetime
@@ -14,24 +12,8 @@ from datetime import datetime
 from environments.paper_io_env import PaperIOEnv
 from agents.dqn import DQNAgent
 from utils.buffer import ReplayBuffer
+from utils.seeding import set_random_seeds
 import config
-
-def set_random_seeds(seed: int):
-    """Set random seeds for reproducibility across all random number generators.
-    
-    Args:
-        seed: Random seed value to use for all generators
-    """
-    random.seed(seed)
-    np.random.seed(seed)
-    torch.manual_seed(seed)
-    # Set CUDA seeds if available (for GPU reproducibility)
-    if torch.cuda.is_available():
-        torch.cuda.manual_seed(seed)
-        torch.cuda.manual_seed_all(seed)
-    # Ensure deterministic behavior (may reduce performance)
-    torch.backends.cudnn.deterministic = True
-    torch.backends.cudnn.benchmark = False
 
 def train_dqn(num_episodes: int = None, render: bool = None, 
               run_dir: Optional[str] = None) -> Tuple[DQNAgent, List[float], List[float], str]:

@@ -5,8 +5,6 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import numpy as np
 from typing import Dict, Any
-import random
-import torch
 import json
 import csv
 from datetime import datetime
@@ -14,26 +12,10 @@ from environments.paper_io_env import PaperIOEnv
 from agents.dqn import DQNAgent
 from agents.random import RandomAgent
 from agents.rule import RuleBasedAgent
+from utils.seeding import set_random_seeds
 import config
 
-def set_random_seeds(seed: int):
-    """Set random seeds for reproducibility across all random number generators.
-    
-    Args:
-        seed: Random seed value to use for all generators
-    """
-    random.seed(seed)
-    np.random.seed(seed)
-    torch.manual_seed(seed)
-    # Set CUDA seeds if available (for GPU reproducibility)
-    if torch.cuda.is_available():
-        torch.cuda.manual_seed(seed)
-        torch.cuda.manual_seed_all(seed)
-    # Ensure deterministic behavior (may reduce performance)
-    torch.backends.cudnn.deterministic = True
-    torch.backends.cudnn.benchmark = False
-
-def eval(agent: Any, num_episodes: int = None, render: bool = None) -> Dict[str, Any]:
+def evaluate(agent: Any, num_episodes: int = None, render: bool = None) -> Dict[str, Any]:
     """Evaluate an agent on the Paper.io environment.
     
     Args:
@@ -73,8 +55,8 @@ def eval(agent: Any, num_episodes: int = None, render: bool = None) -> Dict[str,
     episode_rewards = []
 
     for episode in range(num_episodes):
-        # Reset with seed for reproducibility (each episode gets a deterministic seed)
-        state, _ = env.reset(seed=config.RANDOM_SEED + episode)
+        # Reset with seed for reproducibility (offset so eval seeds don't overlap with training)
+        state, _ = env.reset(seed=config.RANDOM_SEED + config.EVAL_CONFIG['seed_offset'] + episode)
         done = False
         steps = 0
         episode_reward = 0.0
@@ -145,20 +127,17 @@ def compare(checkpoint_path: str = None, run_id: str = None) -> Dict[str, Dict[s
         dqn.load(checkpoint_path)
         dqn.epsilon = 0.0  # Disable exploration during evaluation
 
-    random = RandomAgent(3)
-    rule_based = RuleBasedAgent(3)
-
     agents = {}
     if dqn is not None:
         agents['DQN'] = dqn
-    agents['Random'] = random
-    agents['Rule-Based'] = rule_based
+    agents['Random'] = RandomAgent(3)
+    agents['Rule-Based'] = RuleBasedAgent(3)
 
     results = {}
 
     for name, agent in agents.items():
         print(f"\nEvaluating {name} agent...")
-        results[name] = eval(agent, num_episodes=config.EVAL_CONFIG['num_episodes'])
+        results[name] = evaluate(agent, num_episodes=config.EVAL_CONFIG['num_episodes'])
 
         print(f"{name} Results:")
         print(f"  Mean Score: {results[name]['mean_score']:.1%} ± {results[name]['std_score']:.1%}")

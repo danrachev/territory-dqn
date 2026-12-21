@@ -33,6 +33,7 @@ TRAIN_CONFIG = {
 # Evaluation settings
 EVAL_CONFIG = {
     'num_episodes': 100,
+    'seed_offset': 10000,  # Offset so eval seeds don't overlap with training seeds
     'checkpoint_path': 'checkpoints/dqn_episode_1000.pth',  # Default checkpoint to evaluate
     'render': False
 }
