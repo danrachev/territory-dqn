@@ -65,7 +65,7 @@ def eval(agent: Any, num_episodes: int = None, render: bool = None) -> Dict[str,
     env = PaperIOEnv(
         grid_size=config.ENV_CONFIG['grid_size'],
         num_opponents=config.ENV_CONFIG['num_opponents'],
-        mode=render_mode
+        render_mode=render_mode
     )
 
     scores = []

@@ -11,21 +11,19 @@ class PaperIOEnv(gym.Env):
     Implements the standard Gymnasium interface for reinforcement learning.
     The environment provides a 20-dimensional state space and 3 discrete actions.
     """
-    env_info = {}
-    env_info['render_modes'] = ['human', 'array']
-    env_info['render_fps'] = 30
+    metadata = {'render_modes': ['human'], 'render_fps': 30}
 
-    def __init__(self, grid_size: int = 50, num_opponents: int = 3, mode: Optional[str] = None):
+    def __init__(self, grid_size: int = 50, num_opponents: int = 3, render_mode: Optional[str] = None):
         """Initialize the Paper.io environment.
-        
+
         Args:
             grid_size: Size of the game grid (grid_size x grid_size)
             num_opponents: Number of opponent players
-            mode: Rendering mode ('human' for visualization, None for headless)
+            render_mode: Rendering mode ('human' for visualization, None for headless)
         """
         super().__init__()
         self.game = PaperIOGame(grid_size=grid_size, num_opponents=num_opponents)
-        self.rendering = mode
+        self.render_mode = render_mode
         self.renderer = None
         self.action_space = spaces.Discrete(3)
         self.observation_space = spaces.Box(low=0.0, high=1.0, shape=(20,), dtype=np.float32)
@@ -70,7 +68,7 @@ class PaperIOEnv(gym.Env):
 
     def render(self):
         """Render the environment (if rendering mode is enabled)."""
-        if self.rendering == 'human':
+        if self.render_mode == 'human':
             if self.renderer is None:
                 self.renderer = PaperIORenderer(self.game)
             self.renderer.render()

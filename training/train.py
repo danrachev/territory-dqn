@@ -65,7 +65,7 @@ def train_dqn(num_episodes: int = None, render: bool = None,
     env = PaperIOEnv(
         grid_size=config.ENV_CONFIG['grid_size'],
         num_opponents=config.ENV_CONFIG['num_opponents'],
-        mode=mode
+        render_mode=mode
     )
 
     state_dimensions = env.observation_space.shape[0]

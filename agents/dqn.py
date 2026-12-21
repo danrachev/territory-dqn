@@ -40,7 +40,7 @@ class DQN(nn.Module):
         return self.network(x)
 
 class DQNAgent:
-    """Deep Q-Network (DQN) agent using double Q-learning with target network.
+    """Deep Q-Network (DQN) agent with a separate target network.
     
     Implements the DQN algorithm with epsilon-greedy exploration, experience replay,
     and a separate target network for stable Q-value estimation.

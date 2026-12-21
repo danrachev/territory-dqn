@@ -1,7 +1,7 @@
 from agents.random import RandomAgent
 from environments.paper_io_env import PaperIOEnv
 
-env = PaperIOEnv(grid_size=30, num_opponents=2, mode='human')
+env = PaperIOEnv(grid_size=30, num_opponents=2, render_mode='human')
 agent = RandomAgent(action_dim=3)
 
 for episode in range(5):

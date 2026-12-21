@@ -285,7 +285,7 @@ class PaperIOGame:
         Returns a 20-dimensional NumPy array representing the current game state from the perspective of the given player
         '''
         if not player.alive:
-            return np.zeros(20)
+            return np.zeros(20, dtype=np.float32)
 
         curr_state = []
         curr_state.append(player.x / self.grid_size)
