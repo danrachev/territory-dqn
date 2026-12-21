@@ -7,6 +7,7 @@ __pycache__/
 
 # Virtual environments
 venv/
+.venv/
 env/
 ENV/
 
@@ -23,7 +24,10 @@ TRAINING_EXPLANATION.md
 .DS_Store
 Thumbs.db
 
-
 # Checkpoints (keep only the final model)
 checkpoints/*.pth
 !checkpoints/dqn_episode_1000.pth
+
+# Generated results
+results/runs/
+results/eval_results_latest.json
