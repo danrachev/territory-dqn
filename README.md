@@ -2,10 +2,6 @@
 
 A Deep Q-Network agent that learns to play a Paper.io-style territory capture game. I wrote the game engine from scratch, wrapped it as a Gymnasium environment, trained a DQN on it with PyTorch, and compared it against a random agent and a hand-written rule-based agent.
 
-<img src="results/gameplay.gif" width="320" alt="Trained agent playing">
-
-*The trained agent (green) on an evaluation seed. It plays it safe: it stays close to its own territory and makes lots of small captures instead of big risky loops.*
-
 ## Results
 
 100 evaluation episodes on a 50x50 grid with 2 scripted opponents, using seeds that never appeared during training:
