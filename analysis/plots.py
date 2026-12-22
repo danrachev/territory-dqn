@@ -43,7 +43,7 @@ def load_evaluation_results(results_path: str = None) -> dict:
 def generate_comparison_plots(results_path: str = None, output_path: str = None):
     """Generate comparison plots from evaluation results.
     
-    Creates bar charts comparing mean score and mean reward across agents.
+    Creates bar charts comparing average territory and survival time across agents.
     
     Args:
         results_path: Path to evaluation results JSON (uses default if None)
@@ -57,10 +57,11 @@ def generate_comparison_plots(results_path: str = None, output_path: str = None)
     
     results = data['results']
     
-    # Extract agent names and metrics (order by agent name for consistency)
-    agent_names = sorted(results.keys())
+    # Order agents with baselines first
+    order = ['Random', 'Rule-Based', 'DQN']
+    agent_names = [n for n in order if n in results] + sorted(n for n in results if n not in order)
     mean_scores = [results[name]['mean_score'] * 100 for name in agent_names]  # Convert to percentage
-    mean_rewards = [results[name]['mean_reward'] for name in agent_names]
+    mean_survival = [results[name]['mean_survival'] for name in agent_names]
     
     # Color mapping for known agents (fallback to default if new agents added)
     color_map = {
@@ -87,18 +88,18 @@ def generate_comparison_plots(results_path: str = None, output_path: str = None)
                     f'{score:.1f}%', ha='center', va='bottom',
                     fontsize=13, fontweight='bold')
     
-    # Plot 2: Mean Reward
-    bars2 = axes[1].bar(agent_names, mean_rewards, color=colors, edgecolor='black',
+    # Plot 2: Mean Survival (steps)
+    bars2 = axes[1].bar(agent_names, mean_survival, color=colors, edgecolor='black',
                         linewidth=2, alpha=0.85)
-    axes[1].set_ylabel('Mean Reward', fontsize=13, fontweight='bold')
-    axes[1].set_title('Average Reward', fontsize=15, fontweight='bold')
+    axes[1].set_ylabel('Average Survival (steps)', fontsize=13, fontweight='bold')
+    axes[1].set_title('Survival Time', fontsize=15, fontweight='bold')
     axes[1].grid(True, alpha=0.25, axis='y', linestyle='--')
-    axes[1].set_ylim(0, max(mean_rewards) * 1.2 if mean_rewards else 10)
-    
-    for bar, reward in zip(bars2, mean_rewards):
+    axes[1].set_ylim(0, max(mean_survival) * 1.2 if mean_survival else 10)
+
+    for bar, steps in zip(bars2, mean_survival):
         height = bar.get_height()
-        axes[1].text(bar.get_x() + bar.get_width()/2., height + max(mean_rewards) * 0.02,
-                    f'{reward:.1f}', ha='center', va='bottom',
+        axes[1].text(bar.get_x() + bar.get_width()/2., height + max(mean_survival) * 0.02,
+                    f'{steps:.0f}', ha='center', va='bottom',
                     fontsize=13, fontweight='bold')
     
     plt.tight_layout()
