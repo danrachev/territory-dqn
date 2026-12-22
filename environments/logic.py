@@ -1,5 +1,5 @@
 import numpy as np
-from typing import List, Tuple, Set
+from typing import List, Tuple
 from enum import IntEnum
 
 class Direction(IntEnum):
@@ -202,48 +202,42 @@ class PaperIOGame:
 
     def gain_grid_pos(self, player: Player) -> float:
         '''
-        Increments player territory based on trails completed by the player 
+        Adds the trail to the player's territory and fills in any area it encloses.
+        Uses a flood fill from the edges of the grid, anything that can't be reached
+        without crossing the player's territory is enclosed
         '''
-        if len(player.trail) < 3:
-            return 0.0
-
+        n = self.grid_size
         old_territory_size = len(player.territory)
-        trail_set = set(player.trail)
+        player.territory.update(player.trail)
 
-        for pos in player.trail:
-            player.territory.add(pos)
-            self.grid[pos[1], pos[0]] = self.players.index(player) + 1
+        # [y, x] like self.grid
+        wall = np.zeros((n, n), dtype=bool)
+        for x, y in player.territory:
+            wall[y, x] = True
 
-        min_x = min(p[0] for p in trail_set)
-        max_x = max(p[0] for p in trail_set)
-        min_y = min(p[1] for p in trail_set)
-        max_y = max(p[1] for p in trail_set)
+        outside = np.zeros((n, n), dtype=bool)
+        stack = [(x, y) for x in range(n) for y in (0, n - 1)]
+        stack += [(x, y) for y in range(n) for x in (0, n - 1)]
+        while stack:
+            x, y = stack.pop()
+            if not (0 <= x < n and 0 <= y < n) or wall[y, x] or outside[y, x]:
+                continue
+            outside[y, x] = True
+            stack.extend(((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)))
 
-        for x in range(min_x, max_x + 1):
-            for y in range(min_y, max_y + 1):
-                if self.inside_trail(x, y, trail_set, player.territory):
-                    player.territory.add((x, y))
-                    self.grid[y, x] = self.players.index(player) + 1
+        ys, xs = np.nonzero(~outside)
+        captured = set(zip(xs.tolist(), ys.tolist()))
+        player.territory |= captured
+        self.grid[~outside] = self.players.index(player) + 1
 
-        new_gained = len(player.territory)
-        total_gained = (new_gained - old_territory_size) / (self.grid_size * self.grid_size)
-        player.score = new_gained / (self.grid_size * self.grid_size)
+        # Remove captured cells from other players
+        for other in self.players:
+            if other is not player:
+                other.territory -= captured
+                other.score = len(other.territory) / (n * n)
 
-        return total_gained
-
-    def inside_trail(self, x: int, y: int, trail: Set[Tuple[int, int]], territory: Set[Tuple[int, int]]) -> bool:
-        '''
-        Determines if the player is inside some other trail
-        '''
-        if (x, y) in trail or (x, y) in territory:
-            return True
-
-        crossings = 0
-        for tx, ty in trail:
-            if ty == y and tx > x:
-                crossings += 1
-
-        return crossings % 2 == 1
+        player.score = len(player.territory) / (n * n)
+        return (len(player.territory) - old_territory_size) / (n * n)
 
     def ai_player(self, player: Player) -> int:
         '''
