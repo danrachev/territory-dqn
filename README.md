@@ -1,172 +1,53 @@
-# Reinforcement Learning for Paper.io
+# Territory DQN
 
-A reinforcement learning project implementing Deep Q-Network (DQN) to train an agent to play Paper.io, a territory-capture game.
+A Deep Q-Network agent that learns to play a Paper.io-style territory capture game. I wrote the game engine from scratch, wrapped it as a Gymnasium environment, trained a DQN on it with PyTorch, and compared it against a random agent and a hand-written rule-based agent.
 
-![Paper.io Gameplay](https://github.com/user-attachments/assets/245d46a2-dfd2-4a9a-9c81-df5b34c2868b)
+<img src="results/gameplay.gif" width="320" alt="Trained agent playing">
 
-## Project Overview
-
-This project implements a DQN agent to learn optimal strategies for Paper.io, where the goal is to capture territory by drawing trails and returning to your own territory. The agent competes against rule-based opponents in a grid-based environment.
-
-### Problem Statement
-
-Paper.io is a real-time strategy game where players:
-- Move around a grid to draw trails
-- Must return to their territory to capture the enclosed area
-- Avoid colliding with their own trail or opponents
-- Compete to capture the most territory
-
-### AI Techniques Used
-
-- **Deep Q-Network (DQN)**: Deep reinforcement learning algorithm with:
-  - Experience replay buffer
-  - Target network for stable Q-learning
-  - Epsilon-greedy exploration
-  - Feedforward neural network (128-128-64 architecture)
-
-- **Baseline Methods**:
-  - Random agent: Uniform random action selection
-  - Rule-based agent: Hand-crafted heuristics based on trail length and danger detection
-
-## Project Structure
-
-```
-rl-paper-io/
-├── agents/             # Agent implementations
-│   ├── dqn.py          # DQN agent with neural network
-│   ├── random.py       # Random baseline agent
-│   └── rule.py         # Rule-based baseline agent
-├── environments/       # Game environment
-│   ├── logic.py        # Core game logic and state management
-│   ├── paper_io_env.py # Gymnasium environment wrapper
-│   └── renderer.py     # Pygame visualization
-├── training/           # Training and evaluation scripts
-│   ├── train.py        # DQN training script
-│   └── eval.py         # Evaluation and comparison script
-├── utils/              # Utility modules
-│   └── buffer.py       # Experience replay buffer
-├── analysis/           # Analysis and visualization
-│   └── plots.py        # Comparison plots
-├── checkpoints/        # Saved model checkpoints
-├── results/            # Evaluation results and plots
-├── config.py           # Configuration and hyperparameters
-└── run_experiments.py  # Main experiment runner
-```
-
-## Installation
-
-1. Clone the repository:
-```bash
-git clone <repository-url>
-cd rl-paper-io
-```
-
-2. Install dependencies:
-```bash
-pip install -r requirements.txt
-```
-
-## Usage
-
-### Training
-
-Train a DQN agent:
-```bash
-python run_experiments.py --mode train
-```
-
-Or use the training script directly:
-```bash
-python training/train.py
-```
-
-### Evaluation
-
-Evaluate and compare all agents:
-```bash
-python run_experiments.py --mode eval --checkpoint checkpoints/dqn_episode_1000.pth
-```
-
-Or use the evaluation script directly:
-```bash
-python training/eval.py
-```
-
-### Full Pipeline
-
-Run both training and evaluation:
-```bash
-python run_experiments.py --mode both
-```
-
-### Configuration
-
-Hyperparameters and settings can be modified in `config.py`:
-- Environment settings (grid size, opponents)
-- DQN hyperparameters (learning rate, gamma, epsilon)
-- Training settings (episodes, batch size, buffer capacity)
-- Evaluation settings
+*The trained agent (green) on an evaluation seed. It plays it safe: it stays close to its own territory and makes lots of small captures instead of big risky loops.*
 
 ## Results
 
-The project includes:
-- Training curves showing learning progress (rewards, scores, losses)
-- Agent comparison metrics (mean score, max score, survival time)
-- Visualization of agent performance
+100 evaluation episodes on a 50x50 grid with 2 scripted opponents, using seeds that never appeared during training:
 
-### Expected Performance
+| Agent      | Avg territory | Avg survival (steps, max 2000) |
+|------------|:-------------:|:------------------------------:|
+| Random     | 0.5%          | 20                             |
+| Rule-based | 0.9%          | 77                             |
+| **DQN**    | **4.2%**      | **1772**                       |
 
-- **Random Agent**: ~0.4% average territory
-- **Rule-Based Agent**: ~0.4% average territory  
-- **DQN Agent**: ~4-12% average territory (after training)
+The DQN captures about 9x more territory than the random agent and almost 5x more than the rule-based one, and it usually survives the whole episode. Since dying costs -100 and every step alive is worth +0.1, it learned a cautious strategy that keeps its trail short so it can't be cut off.
 
-## Code Quality
+![Agent comparison](results/agent_comparison.png)
+![Training curves](training_results.png)
 
-- **Modularity**: Clear separation of concerns (agents, environment, training, evaluation)
-- **Documentation**: Docstrings for all classes and functions
-- **Type Hints**: Type annotations throughout the codebase
-- **Configuration**: Centralized hyperparameter management
-- **Baselines**: Multiple baseline methods for comparison
+## How it works
 
-## Implementation Details
+- **Game engine** ([environments/logic.py](environments/logic.py)): grid movement, trails, collisions, and territory capture using a flood fill from the edges of the grid
+- **Environment** ([environments/paper_io_env.py](environments/paper_io_env.py)): Gymnasium wrapper (passes `check_env`) with optional Pygame rendering
+- **DQN agent** ([agents/dqn.py](agents/dqn.py)): 128-128-64 MLP with experience replay, a target network, epsilon-greedy exploration and gradient clipping
+- **Baselines** ([agents/](agents/)): random agent and a rule-based agent that avoids nearby danger
+- **Training and evaluation** ([training/](training/)): seeded runs, CSV logs, checkpoints, held-out eval seeds and comparison plots, all configured from [config.py](config.py)
 
-### State Representation
+**State:** 20 features: position, heading, trail length, danger in 8 directions, distance back to own territory, and opponent info.
+**Actions:** go straight, turn left, turn right.
+**Reward:** +200 x territory gained, +0.1 per step, -0.05 x trail length, -100 for dying (including having your trail cut by an opponent).
 
-20-dimensional state vector including:
-- Player position and direction
-- Territory score and trail length
-- Danger detection in 8 directions
-- Distance to nearest territory
-- Opponent information
+## Running it
 
-### Action Space
+```bash
+pip install -r requirements.txt
 
-3 discrete actions:
-- 0: Continue straight
-- 1: Turn left
-- 2: Turn right
+python run_experiments.py --mode train   # train for 1000 episodes (a few minutes on a laptop CPU)
+python run_experiments.py --mode eval    # evaluate DQN vs. baselines and make the plots
+python analysis/record_gif.py            # record a gameplay GIF
+python demo_env.py                       # watch a random agent in a Pygame window
+```
 
-### Reward Function
+The trained model is saved at `checkpoints/dqn_episode_1000.pth`.
 
-- +200 × territory gained
-- +0.1 per step (survival bonus)
-- -0.05 × trail length (penalty for long trails)
-- +10 for >50% territory
-- +20 for >70% territory
-- -100 for death
+## Limitations and next steps
 
-### Plots
-<img width="1500" height="400" alt="image" src="https://github.com/user-attachments/assets/1af137f8-62c9-49ba-9082-69307d2cf9ef" />
-
-
-## Future Improvements
-
-- [ ] Implement Double DQN or Dueling DQN variants
-- [ ] Add prioritized experience replay
-- [ ] Experiment with different network architectures
-- [ ] Implement curriculum learning
-- [ ] Add more sophisticated baseline agents
-- [ ] Improve reward shaping
-- [ ] Add hyperparameter tuning framework
-- [ ] Implement multi-agent training
-
+- The scripted opponents are weak and usually crash within the first few hundred steps, so the agent spends most of each episode playing alone. Smarter opponents or self-play would be the next thing to add.
+- The danger sensors use absolute directions (north, south, ...) while the actions are relative (left, right). Making the observation relative to the agent's heading should make learning easier.
+- Double DQN and prioritized experience replay.
