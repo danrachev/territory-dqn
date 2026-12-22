@@ -125,34 +125,41 @@ class PaperIOGame:
         Progresses the game by calculating the score adds that to the players score
         '''
         self.steps += 1
+        main = self.players[0]
 
-        reward = 0
-        if self.players[0].alive:
-            dead, gained = self.move(self.players[0], main_player_action)
+        reward = 0.0
+        if main.alive:
+            dead, gained = self.move(main, main_player_action)
 
             if dead:
-                reward = -100
-                self.players[0].alive = False
+                main.alive = False
             else:
                 reward = gained * 200
                 reward += 0.1
-                if len(self.players[0].trail) > 0:
-                    reward -= len(self.players[0].trail) * 0.05
+                if len(main.trail) > 0:
+                    reward -= len(main.trail) * 0.05
 
         if opponent_actions is None:
             opponent_actions = [self.ai_player(player) for player in self.players[1:]]
 
         for i, action in enumerate(opponent_actions):
-            if self.players[i + 1].alive:
-                self.move(self.players[i + 1], action)
+            opponent = self.players[i + 1]
+            if opponent.alive:
+                dead, _ = self.move(opponent, action)
+                if dead:
+                    opponent.alive = False
+                    opponent.trail = []
 
-        finished = (not self.players[0].alive or self.steps >= self.maximum_steps or self.players[0].score >= 0.95)
+        # Check this after opponents move so getting cut off also gives -100
+        if not main.alive:
+            return -100.0, True
 
-        if self.players[0].score > 0.5:
+        if main.score > 0.5:
             reward += 10
-        if self.players[0].score > 0.7:
+        if main.score > 0.7:
             reward += 20
 
+        finished = self.steps >= self.maximum_steps or main.score >= 0.95
         return reward, finished
 
     def move(self, player: Player, action: int) -> Tuple[bool, float]:
