@@ -13,16 +13,18 @@ class PaperIOEnv(gym.Env):
     """
     metadata = {'render_modes': ['human'], 'render_fps': 30}
 
-    def __init__(self, grid_size: int = 50, num_opponents: int = 3, render_mode: Optional[str] = None):
+    def __init__(self, grid_size: int = 50, num_opponents: int = 3, max_steps: int = 2000,
+                 render_mode: Optional[str] = None):
         """Initialize the Paper.io environment.
 
         Args:
             grid_size: Size of the game grid (grid_size x grid_size)
             num_opponents: Number of opponent players
+            max_steps: Max steps per episode (truncated after this)
             render_mode: Rendering mode ('human' for visualization, None for headless)
         """
         super().__init__()
-        self.game = PaperIOGame(grid_size=grid_size, num_opponents=num_opponents)
+        self.game = PaperIOGame(grid_size=grid_size, num_opponents=num_opponents, max_steps=max_steps)
         self.render_mode = render_mode
         self.renderer = None
         self.action_space = spaces.Discrete(3)
@@ -55,16 +57,15 @@ class PaperIOEnv(gym.Env):
         Returns:
             Tuple of (observation, reward, terminated, truncated, info)
         """
-        reward, done = self.game.step(action)
+        reward, terminated, truncated = self.game.step(action)
         obs = self.game.get_player_state(self.game.players[0])
 
-        ignored = False
         game_info = {
             'score': self.game.players[0].score,
             'alive': self.game.players[0].alive
         }
 
-        return obs, reward, done, ignored, game_info
+        return obs, reward, terminated, truncated, game_info
 
     def render(self):
         """Render the environment (if rendering mode is enabled)."""

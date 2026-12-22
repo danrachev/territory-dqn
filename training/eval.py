@@ -47,6 +47,7 @@ def evaluate(agent: Any, num_episodes: int = None, render: bool = None) -> Dict[
     env = PaperIOEnv(
         grid_size=config.ENV_CONFIG['grid_size'],
         num_opponents=config.ENV_CONFIG['num_opponents'],
+        max_steps=config.ENV_CONFIG['max_steps'],
         render_mode=render_mode
     )
 

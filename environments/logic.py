@@ -41,13 +41,13 @@ class PaperIOGame:
     '''
     Game definition, has a grid with a list of players
     '''
-    def __init__(self, grid_size: int = 50, num_opponents: int = 3):
+    def __init__(self, grid_size: int = 50, num_opponents: int = 3, max_steps: int = 2000):
         self.grid_size = grid_size
         self.opponents = num_opponents
         self.grid = np.zeros((grid_size, grid_size), dtype=np.int32)
         self.players: List[Player] = []
         self.steps = 0
-        self.maximum_steps = 2000
+        self.maximum_steps = max_steps
 
     def reset(self, seed: int = None) -> Player:
         '''
@@ -122,7 +122,8 @@ class PaperIOGame:
 
     def step(self, main_player_action: int, opponent_actions: List[int] = None):
         '''
-        Progresses the game by calculating the score adds that to the players score
+        Progresses the game by one step, returns (reward, terminated, truncated)
+        for the main player
         '''
         self.steps += 1
         main = self.players[0]
@@ -152,15 +153,16 @@ class PaperIOGame:
 
         # Check this after opponents move so getting cut off also gives -100
         if not main.alive:
-            return -100.0, True
+            return -100.0, True, False
 
         if main.score > 0.5:
             reward += 10
         if main.score > 0.7:
             reward += 20
 
-        finished = self.steps >= self.maximum_steps or main.score >= 0.95
-        return reward, finished
+        terminated = main.score >= 0.95
+        truncated = not terminated and self.steps >= self.maximum_steps
+        return reward, terminated, truncated
 
     def move(self, player: Player, action: int) -> Tuple[bool, float]:
         '''

@@ -47,6 +47,7 @@ def train_dqn(num_episodes: int = None, render: bool = None,
     env = PaperIOEnv(
         grid_size=config.ENV_CONFIG['grid_size'],
         num_opponents=config.ENV_CONFIG['num_opponents'],
+        max_steps=config.ENV_CONFIG['max_steps'],
         render_mode=mode
     )
 
@@ -108,10 +109,11 @@ def train_dqn(num_episodes: int = None, render: bool = None,
         while not done:
             action = agent.select_action(state)
 
-            adj_state, reward, done, complete, info = env.step(action)
-            done = done or complete
+            adj_state, reward, terminated, truncated, info = env.step(action)
+            done = terminated or truncated
 
-            buffer.push(state, action, reward, adj_state, done)
+            # Store terminated instead of done so timeouts aren't treated as deaths
+            buffer.push(state, action, reward, adj_state, terminated)
 
             if len(buffer) > batch_size:
                 batch = buffer.sample(batch_size)
